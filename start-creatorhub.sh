@@ -9,14 +9,20 @@ set -e
 cd "$(dirname "$0")"
 mkdir -p /tmp/creatorhub-dsh
 
-PY=python3
+# 系统 /usr/bin/python3 在本机是 3.9，CreatorHub 要 3.10+。
+# 优先已有 .venv，其次 python3.12 / 3.11 / 3.10，再退回 python3（由 creatorhub.py 自己拒绝过低版本）。
 if [ -x .venv/bin/python ]; then
   PY=.venv/bin/python
-elif ! command -v python3 >/dev/null 2>&1; then
-  if command -v python >/dev/null 2>&1; then
-    PY=python
-  else
-    echo "找不到 python3。" >&2
+else
+  PY=""
+  for cand in python3.12 python3.13 python3.11 python3.10 python3; do
+    if command -v "$cand" >/dev/null 2>&1; then
+      PY="$cand"
+      break
+    fi
+  done
+  if [ -z "$PY" ]; then
+    echo "找不到 Python 3.10+。" >&2
     echo "首次请先装 Python 3.10+，然后 ./start.sh 或本脚本。" >&2
     exit 1
   fi
